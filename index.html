@@ -90,37 +90,25 @@
   <button class="reiniciar" id="botonReiniciar" title="Reiniciar">↻</button>
 
   <script>
-    /* ================================================================
-       ⬇⬇⬇⬇⬇ CONFIGURA AQUÍ LOS IDs DE TUS FOTOS DE DRIVE ⬇⬇⬇⬇⬇
-       ----------------------------------------------------------------
-       · Necesitas 8 IDs (uno por cada pareja del tablero 4x4).
-       · Si en tu carpeta solo tienes 5 fotos, puedes repetir 3 de ellas
-         o ajustar el tablero a 10 cartas (5 parejas).
-    ================================================================ */
     const FOTOS_DRIVE = [
-      { nombre: "IMG_0530.jpg", id: "PEGA_AQUI_EL_ID_DE_LA_FOTO_1" },
-      { nombre: "IMG_0534.jpg", id: "PEGA_AQUI_EL_ID_DE_LA_FOTO_2" },
-      { nombre: "IMG_0541.jpg", id: "PEGA_AQUI_EL_ID_DE_LA_FOTO_3" },
-      { nombre: "IMG_0715.jpg", id: "PEGA_AQUI_EL_ID_DE_LA_FOTO_4" },
-      { nombre: "IMG_0870.jpg", id: "PEGA_AQUI_EL_ID_DE_LA_FOTO_5" },
-      { nombre: "foto6.jpg",    id: "PEGA_AQUI_EL_ID_DE_LA_FOTO_6" },
-      { nombre: "foto7.jpg",    id: "PEGA_AQUI_EL_ID_DE_LA_FOTO_7" },
-      { nombre: "foto8.jpg",    id: "PEGA_AQUI_EL_ID_DE_LA_FOTO_8" }
+      { nombre: "foto_1.jpg", id: "1fQEsx2i7Skaxqc61jVQsR6Ibh-D65hMj" },
+      { nombre: "foto_2.jpg", id: "13o1pf9wJs21bwJ529WMKdkt_-NWXWZGj" },
+      { nombre: "foto_3.jpg", id: "1-8ZL8kDJ0WcUAlGDnhjMKimoxxS5H5NC" },
+      { nombre: "foto_4.jpg", id: "1MqhVtbnAPfFPUzN1lBwyX7N9MX-6yaTb" },
+      { nombre: "foto_5.jpg", id: "1DkdnWsWGjGAzU5eb6w7B5C7DsCifFIk3" },
+      { nombre: "foto_6.jpg", id: "1jaVozxTpWI984LumxI5cHpMH5nD90UoC" },
+      { nombre: "foto_7.jpg", id: "19j3l5ARZeyfBlf5cRHwtwHG2V3nNVyXd" },
+      { nombre: "foto_8.jpg", id: "1rW6cui1VkY2EQj5Quj5o7ik3wa_fsZvQ" }
     ];
-    /* ================================================================
-       ⬆⬆⬆⬆⬆ FIN DE LA ZONA CONFIGURABLE ⬆⬆⬆⬆⬆
-    ================================================================ */
 
     let primeraCarta = null;
     let bloqueado = false;
     let parejasEncontradas = 0;
 
-    // Genera la URL para mostrar la imagen en la carta
     function obtenerUrlVista(id) {
       return `https://google.com{id}&sz=w400`;
     }
 
-    // Genera la URL de descarga directa y fuerza la descarga
     function descargarFoto(fotoObj) {
       const urlDescarga = `https://google.com{fotoObj.id}`;
       const enlace = document.createElement("a");
@@ -150,6 +138,10 @@
       const img = document.createElement("img");
       img.src = obtenerUrlVista(fotoObj.id);
       img.alt = fotoObj.nombre;
+      img.onerror = function() {
+        this.onerror = null;
+        this.src = `https://googleusercontent.com{fotoObj.id}=w400`;
+      };
       frente.appendChild(img);
 
       inner.appendChild(dorso);
