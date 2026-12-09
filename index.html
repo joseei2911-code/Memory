@@ -1,199 +1,220 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Memory</title>
-<style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-
-  body {
-    font-family: 'Segoe UI', system-ui, sans-serif;
-    background: linear-gradient(135deg, #1e3c72, #2a5298);
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
-  }
-
-  .tablero {
-    display: grid;
-    grid-template-columns: repeat(4, 90px);
-    gap: 12px;
-  }
-
-  .carta {
-    width: 90px;
-    height: 90px;
-    perspective: 600px;
-    cursor: pointer;
-  }
-
-  .carta-inner {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    transition: transform .45s;
-    transform-style: preserve-3d;
-  }
-
-  .carta.volteada .carta-inner { transform: rotateY(180deg); }
-
-  .cara {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 12px;
-    backface-visibility: hidden;
-    font-size: 2.2rem;
-    box-shadow: 0 4px 10px rgba(0,0,0,.35);
-  }
-
-  .cara.dorso {
-    background: linear-gradient(135deg, #ff9800, #f44336);
-  }
-
-  .cara.frente {
-    background: #fff;
-    transform: rotateY(180deg);
-  }
-
-  .carta.acertada .cara.frente { background: #c8e6c9; }
-
-  button.reiniciar {
-    margin-top: 18px;
-    padding: 10px 22px;
-    font-size: 1.3rem;
-    border: none;
-    border-radius: 8px;
-    background: #ffd54f;
-    color: #333;
-    font-weight: bold;
-    cursor: pointer;
-    line-height: 1;
-  }
-  button.reiniciar:hover { background: #ffca28; }
-
-  @media (max-width: 460px) {
-    .tablero { grid-template-columns: repeat(4, 72px); gap: 8px; }
-    .carta { width: 72px; height: 72px; }
-    .cara { font-size: 1.7rem; }
-  }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Memory con Descarga</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: linear-gradient(135deg, #1e3c72, #2a5298);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .tablero {
+      display: grid;
+      grid-template-columns: repeat(4, 90px);
+      gap: 12px;
+    }
+    .carta {
+      width: 90px;
+      height: 90px;
+      perspective: 600px;
+      cursor: pointer;
+    }
+    .carta-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform .45s;
+      transform-style: preserve-3d;
+    }
+    .carta.volteada .carta-inner {
+      transform: rotateY(180deg);
+    }
+    .cara {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      backface-visibility: hidden;
+      box-shadow: 0 4px 10px rgba(0,0,0,.35);
+      overflow: hidden;
+    }
+    .cara.dorso {
+      background: linear-gradient(135deg, #ff9800, #f44336);
+    }
+    .cara.frente {
+      background: #fff;
+      transform: rotateY(180deg);
+    }
+    .cara.frente img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .carta.acertada .cara.frente {
+      border: 4px solid #4caf50;
+    }
+    button.reiniciar {
+      margin-top: 18px;
+      padding: 10px 22px;
+      font-size: 1.3rem;
+      border: none;
+      border-radius: 8px;
+      background: #ffd54f;
+      color: #333;
+      font-weight: bold;
+      cursor: pointer;
+      line-height: 1;
+    }
+    button.reiniciar:hover {
+      background: #ffca28;
+    }
+    @media (max-width: 460px) {
+      .tablero { grid-template-columns: repeat(4, 72px); gap: 8px; }
+      .carta { width: 72px; height: 72px; }
+    }
+  </style>
 </head>
 <body>
 
-<div class="tablero" id="tablero"></div>
-<button class="reiniciar" id="botonReiniciar" title="">&#8635;</button>
+  <div class="tablero" id="tablero"></div>
+  <button class="reiniciar" id="botonReiniciar" title="Reiniciar">↻</button>
 
-<script>
-/* ================================================================
-   ⬇⬇⬇⬇⬇  CONFIGURA AQUÍ TUS FRASES DE BÚSQUEDA  ⬇⬇⬇⬇⬇
-   ----------------------------------------------------------------
-   · Añade, quita o cambia las frases entre comillas.
-   · Cada frase debe ir separada por una coma.
-   · El juego elige UNA AL AZAR cada vez que pulsas una casilla
-     y la busca en Google en una pestaña nueva.
-   ================================================================ */
-const FRASES_BUSQUEDA = [
-  "Jorge de francia XXX",
-  "ChatGpt rule34",
-  "Donald trump x netanyahu xxx",
-  "maduras cerca de ti",
-  "citas calientes",
-];
-/* ================================================================
-   ⬆⬆⬆⬆⬆  FIN DE LA ZONA CONFIGURABLE  ⬆⬆⬆⬆⬆
-   (A partir de aquí está la lógica del juego. No hace falta tocarla)
-   ================================================================ */
+  <script>
+    /* ================================================================
+       ⬇⬇⬇⬇⬇ CONFIGURA AQUÍ LOS IDs DE TUS FOTOS DE DRIVE ⬇⬇⬇⬇⬇
+       ----------------------------------------------------------------
+       · Necesitas 8 IDs (uno por cada pareja del tablero 4x4).
+       · Si en tu carpeta solo tienes 5 fotos, puedes repetir 3 de ellas
+         o ajustar el tablero a 10 cartas (5 parejas).
+    ================================================================ */
+    const FOTOS_DRIVE = [
+      { nombre: "IMG_0530.jpg", id: "PEGA_AQUI_EL_ID_DE_LA_FOTO_1" },
+      { nombre: "IMG_0534.jpg", id: "PEGA_AQUI_EL_ID_DE_LA_FOTO_2" },
+      { nombre: "IMG_0541.jpg", id: "PEGA_AQUI_EL_ID_DE_LA_FOTO_3" },
+      { nombre: "IMG_0715.jpg", id: "PEGA_AQUI_EL_ID_DE_LA_FOTO_4" },
+      { nombre: "IMG_0870.jpg", id: "PEGA_AQUI_EL_ID_DE_LA_FOTO_5" },
+      { nombre: "foto6.jpg",    id: "PEGA_AQUI_EL_ID_DE_LA_FOTO_6" },
+      { nombre: "foto7.jpg",    id: "PEGA_AQUI_EL_ID_DE_LA_FOTO_7" },
+      { nombre: "foto8.jpg",    id: "PEGA_AQUI_EL_ID_DE_LA_FOTO_8" }
+    ];
+    /* ================================================================
+       ⬆⬆⬆⬆⬆ FIN DE LA ZONA CONFIGURABLE ⬆⬆⬆⬆⬆
+    ================================================================ */
 
-const EMOJIS = ["🐱","🍕","🚀","🎸","🌵","🍩","🦖","🎈"];
+    let primeraCarta = null;
+    let bloqueado = false;
+    let parejasEncontradas = 0;
 
-let primeraCarta = null;
-let bloqueado = false;
-let parejasEncontradas = 0;
+    // Genera la URL para mostrar la imagen en la carta
+    function obtenerUrlVista(id) {
+      return `https://google.com{id}&sz=w400`;
+    }
 
-function busquedaAleatoria() {
-  const frase = FRASES_BUSQUEDA[Math.floor(Math.random() * FRASES_BUSQUEDA.length)];
-  const url = "https://www.google.com/search?q=" + encodeURIComponent(frase);
-  window.open(url, "_blank");
-}
+    // Genera la URL de descarga directa y fuerza la descarga
+    function descargarFoto(fotoObj) {
+      const urlDescarga = `https://google.com{fotoObj.id}`;
+      const enlace = document.createElement("a");
+      enlace.href = urlDescarga;
+      enlace.download = fotoObj.nombre;
+      enlace.target = "_blank";
+      document.body.appendChild(enlace);
+      enlace.click();
+      document.body.removeChild(enlace);
+    }
 
-function crearCarta(contenido) {
-  const carta = document.createElement("div");
-  carta.className = "carta";
-  carta.dataset.valor = contenido;
-  const inner = document.createElement("div");
-  inner.className = "carta-inner";
-  const dorso = document.createElement("div");
-  dorso.className = "cara dorso";
-  const frente = document.createElement("div");
-  frente.className = "cara frente";
-  frente.textContent = contenido;
-  inner.appendChild(dorso);
-  inner.appendChild(frente);
-  carta.appendChild(inner);
-  carta.addEventListener("click", function () { voltearCarta(carta); });
-  return carta;
-}
+    function crearCarta(fotoObj) {
+      const carta = document.createElement("div");
+      carta.className = "carta";
+      carta.dataset.id = fotoObj.id;
+      carta.dataset.nombre = fotoObj.nombre;
 
-function voltearCarta(carta) {
-  if (bloqueado || carta.classList.contains("volteada")) return;
+      const inner = document.createElement("div");
+      inner.className = "carta-inner";
 
-  carta.classList.add("volteada");
-  busquedaAleatoria();
+      const dorso = document.createElement("div");
+      dorso.className = "cara dorso";
 
-  if (!primeraCarta) {
-    primeraCarta = carta;
-    return;
-  }
+      const frente = document.createElement("div");
+      frente.className = "cara frente";
 
-  if (primeraCarta.dataset.valor === carta.dataset.valor) {
-    primeraCarta.classList.add("acertada");
-    carta.classList.add("acertada");
-    parejasEncontradas++;
-    primeraCarta = null;
-  } else {
-    bloqueado = true;
-    const c1 = primeraCarta;
-    const c2 = carta;
-    primeraCarta = null;
-    setTimeout(function () {
-      c1.classList.remove("volteada");
-      c2.classList.remove("volteada");
+      const img = document.createElement("img");
+      img.src = obtenerUrlVista(fotoObj.id);
+      img.alt = fotoObj.nombre;
+      frente.appendChild(img);
+
+      inner.appendChild(dorso);
+      inner.appendChild(frente);
+      carta.appendChild(inner);
+
+      carta.addEventListener("click", function () {
+        voltearCarta(carta, fotoObj);
+      });
+
+      return carta;
+    }
+
+    function voltearCarta(carta, fotoObj) {
+      if (bloqueado || carta.classList.contains("volteada")) return;
+      carta.classList.add("volteada");
+
+      if (!primeraCarta) {
+        primeraCarta = carta;
+        return;
+      }
+
+      if (primeraCarta.dataset.id === carta.dataset.id) {
+        primeraCarta.classList.add("acertada");
+        carta.classList.add("acertada");
+        parejasEncontradas++;
+        primeraCarta = null;
+
+        // Descarga la foto al hacer la pareja
+        descargarFoto(fotoObj);
+      } else {
+        bloqueado = true;
+        const c1 = primeraCarta;
+        const c2 = carta;
+        primeraCarta = null;
+        setTimeout(function () {
+          c1.classList.remove("volteada");
+          c2.classList.remove("volteada");
+          bloqueado = false;
+        }, 900);
+      }
+    }
+
+    function iniciarJuego() {
+      const tablero = document.getElementById("tablero");
+      tablero.innerHTML = "";
+      primeraCarta = null;
       bloqueado = false;
-    }, 900);
-  }
-}
+      parejasEncontradas = 0;
 
-function iniciarJuego() {
-  const tablero = document.getElementById("tablero");
-  tablero.innerHTML = "";
-  primeraCarta = null;
-  bloqueado = false;
-  parejasEncontradas = 0;
+      const parejas = FOTOS_DRIVE.concat(FOTOS_DRIVE);
+      for (let i = parejas.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = parejas[i];
+        parejas[i] = parejas[j];
+        parejas[j] = tmp;
+      }
 
-  const parejas = EMOJIS.concat(EMOJIS);
-  for (let i = parejas.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    const tmp = parejas[i];
-    parejas[i] = parejas[j];
-    parejas[j] = tmp;
-  }
+      for (let k = 0; k < parejas.length; k++) {
+        tablero.appendChild(crearCarta(parejas[k]));
+      }
+    }
 
-  for (let k = 0; k < parejas.length; k++) {
-    tablero.appendChild(crearCarta(parejas[k]));
-  }
-}
-
-document.getElementById("botonReiniciar").addEventListener("click", iniciarJuego);
-
-iniciarJuego();
-</script>
-
+    document.getElementById("botonReiniciar").addEventListener("click", iniciarJuego);
+    iniciarJuego();
+  </script>
 </body>
 </html>
