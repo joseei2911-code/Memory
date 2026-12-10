@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -6,6 +7,7 @@
   <title>Memory con Descarga</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
+
     body {
       font-family: 'Segoe UI', system-ui, sans-serif;
       background: linear-gradient(135deg, #1e3c72, #2a5298);
@@ -16,17 +18,20 @@
       justify-content: center;
       padding: 24px;
     }
+
     .tablero {
       display: grid;
       grid-template-columns: repeat(4, 90px);
       gap: 12px;
     }
+
     .carta {
       width: 90px;
       height: 90px;
       perspective: 600px;
       cursor: pointer;
     }
+
     .carta-inner {
       position: relative;
       width: 100%;
@@ -34,9 +39,11 @@
       transition: transform .45s;
       transform-style: preserve-3d;
     }
+
     .carta.volteada .carta-inner {
       transform: rotateY(180deg);
     }
+
     .cara {
       position: absolute;
       inset: 0;
@@ -48,21 +55,26 @@
       box-shadow: 0 4px 10px rgba(0,0,0,.35);
       overflow: hidden;
     }
+
     .cara.dorso {
       background: linear-gradient(135deg, #ff9800, #f44336);
     }
+
     .cara.frente {
       background: #fff;
       transform: rotateY(180deg);
     }
+
     .cara.frente img {
       width: 100%;
       height: 100%;
       object-fit: cover;
     }
+
     .carta.acertada .cara.frente {
       border: 4px solid #4caf50;
     }
+
     button.reiniciar {
       margin-top: 18px;
       padding: 10px 22px;
@@ -75,12 +87,20 @@
       cursor: pointer;
       line-height: 1;
     }
+
     button.reiniciar:hover {
       background: #ffca28;
     }
+
     @media (max-width: 460px) {
-      .tablero { grid-template-columns: repeat(4, 72px); gap: 8px; }
-      .carta { width: 72px; height: 72px; }
+      .tablero {
+        grid-template-columns: repeat(4, 72px);
+        gap: 8px;
+      }
+      .carta {
+        width: 72px;
+        height: 72px;
+      }
     }
   </style>
 </head>
@@ -105,19 +125,23 @@
     let bloqueado = false;
     let parejasEncontradas = 0;
 
+    // URL de miniatura de Google Drive
     function obtenerUrlVista(id) {
-      return `https://google.com{id}&sz=w400`;
+      return `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w400`;
     }
 
+    // Abre la descarga del archivo de Drive
     function descargarFoto(fotoObj) {
-      const urlDescarga = `https://google.com{fotoObj.id}`;
+      const urlDescarga =
+        `https://drive.google.com/uc?export=download&id=${encodeURIComponent(fotoObj.id)}`;
+
       const enlace = document.createElement("a");
       enlace.href = urlDescarga;
-      enlace.download = fotoObj.nombre;
       enlace.target = "_blank";
+      enlace.rel = "noopener";
       document.body.appendChild(enlace);
       enlace.click();
-      document.body.removeChild(enlace);
+      enlace.remove();
     }
 
     function crearCarta(fotoObj) {
@@ -138,17 +162,19 @@
       const img = document.createElement("img");
       img.src = obtenerUrlVista(fotoObj.id);
       img.alt = fotoObj.nombre;
+
+      // Segunda dirección si falla la miniatura
       img.onerror = function() {
         this.onerror = null;
-        this.src = `https://googleusercontent.com{fotoObj.id}=w400`;
+        this.src = `https://drive.google.com/uc?export=view&id=${encodeURIComponent(fotoObj.id)}`;
       };
-      frente.appendChild(img);
 
+      frente.appendChild(img);
       inner.appendChild(dorso);
       inner.appendChild(frente);
       carta.appendChild(inner);
 
-      carta.addEventListener("click", function () {
+      carta.addEventListener("click", function() {
         voltearCarta(carta, fotoObj);
       });
 
@@ -157,6 +183,7 @@
 
     function voltearCarta(carta, fotoObj) {
       if (bloqueado || carta.classList.contains("volteada")) return;
+
       carta.classList.add("volteada");
 
       if (!primeraCarta) {
@@ -167,17 +194,28 @@
       if (primeraCarta.dataset.id === carta.dataset.id) {
         primeraCarta.classList.add("acertada");
         carta.classList.add("acertada");
+
         parejasEncontradas++;
         primeraCarta = null;
 
-        // Descarga la foto al hacer la pareja
+        // Descargar al encontrar la pareja
         descargarFoto(fotoObj);
+
+        // Comprobar si se ha terminado el juego
+        if (parejasEncontradas === FOTOS_DRIVE.length) {
+          setTimeout(() => {
+            alert("¡Enhorabuena! Has encontrado todas las parejas.");
+          }, 300);
+        }
+
       } else {
         bloqueado = true;
+
         const c1 = primeraCarta;
         const c2 = carta;
         primeraCarta = null;
-        setTimeout(function () {
+
+        setTimeout(function() {
           c1.classList.remove("volteada");
           c2.classList.remove("volteada");
           bloqueado = false;
@@ -187,26 +225,30 @@
 
     function iniciarJuego() {
       const tablero = document.getElementById("tablero");
+
       tablero.innerHTML = "";
       primeraCarta = null;
       bloqueado = false;
       parejasEncontradas = 0;
 
       const parejas = FOTOS_DRIVE.concat(FOTOS_DRIVE);
+
+      // Barajar cartas
       for (let i = parejas.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
-        const tmp = parejas[i];
-        parejas[i] = parejas[j];
-        parejas[j] = tmp;
+        [parejas[i], parejas[j]] = [parejas[j], parejas[i]];
       }
 
-      for (let k = 0; k < parejas.length; k++) {
-        tablero.appendChild(crearCarta(parejas[k]));
-      }
+      parejas.forEach(foto => {
+        tablero.appendChild(crearCarta(foto));
+      });
     }
 
-    document.getElementById("botonReiniciar").addEventListener("click", iniciarJuego);
+    document.getElementById("botonReiniciar")
+      .addEventListener("click", iniciarJuego);
+
     iniciarJuego();
   </script>
+
 </body>
 </html>
